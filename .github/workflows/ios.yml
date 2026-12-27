@@ -1,8 +1,5 @@
 name: iPhone-App
 on:
-  push:
-    branches: [main]
-    paths: [index.html, 'ios/**', .github/workflows/ios.yml]
   workflow_dispatch:
 jobs:
   build:

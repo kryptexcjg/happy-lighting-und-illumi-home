@@ -4,96 +4,139 @@
 <meta charset="utf-8">
 <title>Lichtleiste</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1c1714">
+<meta name="theme-color" content="#120d10">
 <style>
-:root{color-scheme:dark;--wall:#1c1714;--panel:#2a2320;--line:#463b35;--ink:#f8f1ea;--dim:#c0b1a5;--go:#ffcf87}
+:root{color-scheme:dark;--bg:#120d10;--card:#ffffff12;--card2:#ffffff1f;--ink:#fff8f2;--dim:#c9bbbd;--c1:#ffbe73;--c2:#ff3fa4}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
- -webkit-tap-highlight-color:transparent;overflow-x:clip}
-main{max-width:560px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px}
-h1{font-size:32px;line-height:1.05;margin:0;letter-spacing:-.02em}
-h2{font-size:18px;margin:28px 0 10px}
-p{margin:0 0 10px}.dim{color:var(--dim);font-size:14px}
-button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:8px 14px;cursor:pointer}
-button:focus-visible,input:focus-visible,.wheel:focus-visible,summary:focus-visible{outline:3px solid var(--go);outline-offset:3px}
-button:disabled{opacity:.45}
-button[aria-pressed=true],.main{background:var(--go);border-color:var(--go);color:#2a1a05;font-weight:600}
-#all{width:60px;height:60px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
-#room{display:block;width:calc(100% + 32px);margin:8px -16px 4px;height:auto}
-#room path{fill:none;stroke-linecap:round;transition:stroke .15s,opacity .2s}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-.strip{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
-.strip>div{flex:1}.strip b{display:block;overflow-wrap:anywhere}
-.strip button{flex:none}
-.wheel{position:relative;width:min(300px,84vw);aspect-ratio:1;border-radius:50%;margin:18px auto;touch-action:none;cursor:crosshair;
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 ui-rounded,"SF Pro Rounded",-apple-system,"Segoe UI",sans-serif;
+ -webkit-tap-highlight-color:transparent;overflow-x:clip;min-height:100vh}
+main{max-width:520px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 18px calc(110px + env(safe-area-inset-bottom))}
+h1{font-size:34px;line-height:1.05;margin:0;letter-spacing:-.02em;font-weight:800}
+h2{font-size:20px;margin:26px 0 12px;font-weight:700}
+p{margin:0 0 10px}.dim{color:var(--dim);font-size:14px;font-weight:400}
+button{font:inherit;font-weight:600;color:inherit;background:var(--card2);border:0;border-radius:18px;min-height:46px;padding:10px 16px;cursor:pointer;transition:transform .12s}
+button:active{transform:scale(.95)}
+button:focus-visible,input:focus-visible,.wheel:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.4}
+button[aria-pressed=true],button[aria-checked=true],.main{background:#fff8f2;color:#1b1216}
+.hero{position:relative;height:270px;margin:10px -18px 0}
+#room{position:absolute;inset:0;width:100%;height:100%}
+#all{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px;border-radius:50%;padding:0;display:grid;place-items:center}
+#state{text-align:center;color:var(--dim);margin:0 0 16px}
+.card{background:var(--card);border-radius:26px;padding:18px;margin:14px 0}
+.card>h2:first-child{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+#targets{flex-wrap:nowrap;overflow-x:auto;margin:0 -18px;padding:4px 18px;scrollbar-width:none}
+#targets button{flex:none;border-radius:99px}
+.strip{display:flex;align-items:center;gap:10px;padding:12px 0}
+.strip+.strip{border-top:1px solid #fff2}
+.strip>div{flex:1}.strip b{display:block;overflow-wrap:anywhere}.strip button{flex:none}
+.wheel{position:relative;width:min(290px,76vw);aspect-ratio:1;border-radius:50%;margin:6px auto 14px;touch-action:none;cursor:crosshair;
  background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(from 90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
-.wheel i{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #0008;pointer-events:none}
-label{display:flex;justify-content:space-between;margin-top:14px}
-input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
-.sw{width:48px;height:48px;min-height:0;border-radius:50%;padding:0;border:2px solid #fff5}
-#msg{background:#5a2d1c;border-radius:14px;padding:12px 14px;margin:12px 0}
-#info{background:var(--panel);border-radius:14px;padding:14px;margin:12px 0}
-a{color:var(--go)}summary{min-height:44px;padding:10px 0;cursor:pointer}
-pre{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:#120e0c;padding:12px;border-radius:12px}
+.wheel i{position:absolute;width:42px;height:42px;margin:-21px;border-radius:50%;border:5px solid #fff;box-shadow:0 3px 12px #000a;pointer-events:none}
+label{display:flex;justify-content:space-between;margin-top:14px;font-weight:600}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:46px;margin:4px 0 0;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:30px;border-radius:15px;background:linear-gradient(90deg,#ffffff14,#ffffffb0)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;margin-top:-4px;border-radius:50%;background:#fff;box-shadow:0 2px 10px #000a}
+input[type=range]::-moz-range-track{height:30px;border-radius:15px;background:linear-gradient(90deg,#ffffff14,#ffffffb0)}
+input[type=range]::-moz-range-thumb{width:38px;height:38px;border:0;border-radius:50%;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;justify-items:center}
+.sw{width:52px;height:52px;min-height:0;border-radius:50%;padding:0;box-shadow:inset 0 0 0 2px #fff4}
+#fx{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#fx button{height:92px;display:flex;align-items:flex-end;padding:12px 14px;border-radius:22px;color:#fff;text-align:start;text-shadow:0 1px 5px #000c}
+#fx button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 6px #fff}
+#path{display:flex;gap:6px;min-height:58px}
+#path button{flex:1;height:58px;padding:0;border-radius:16px;font-size:18px;color:#fff;text-shadow:0 0 5px #000,0 0 2px #000}
+.big{width:100%;min-height:56px;font-size:18px;margin-top:16px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(440px,calc(100% - 28px));display:flex;gap:4px;padding:6px;border-radius:30px;background:#2b2227ee;box-shadow:0 8px 30px #0009;z-index:2}
+nav button{flex:1;padding:8px 2px;border-radius:24px;background:none;font-size:15px;min-height:50px}
+#msg{background:#8b2f22;border-radius:20px;padding:14px 16px;margin:14px 0}
+a{color:var(--c1)}summary{min-height:44px;padding:10px 0;cursor:pointer}
+pre{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:#0006;padding:12px;border-radius:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<header>
-  <h1>Lichtleiste</h1>
+<h1>Lichtleiste</h1>
+<div class="hero">
+  <canvas id="room" aria-hidden="true"></canvas>
   <button id="all" aria-label="Alle Streifen ein- oder ausschalten" aria-pressed="false">
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9M6.3 7a8 8 0 1 0 11.4 0"/></svg>
+    <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9M6.3 7a8 8 0 1 0 11.4 0"/></svg>
   </button>
-</header>
-
-<svg id="room" viewBox="0 0 400 150" aria-hidden="true"></svg>
-
-<div id="info" hidden>
-  <p><b>Dieser Browser kann kein Bluetooth.</b></p>
-  <p>Safari und Chrome auf dem iPhone unterstützen das nicht. Öffne diese Adresse in der App <a href="https://apps.apple.com/app/bluefy/id1492822055">Bluefy</a>.</p>
-  <button id="demo">Ohne Streifen ausprobieren</button>
 </div>
+<p id="state" aria-live="polite"></p>
 <div id="msg" role="alert" hidden></div>
+<div id="info" class="card" hidden>
+  <h2>Dieser Browser kann kein Bluetooth</h2>
+  <p>Öffne diese Adresse auf dem iPhone in der App <a href="https://apps.apple.com/app/bluefy/id1492822055">Bluefy</a>. Safari und Chrome können das dort nicht.</p>
+  <button id="demo" class="main">Ohne Streifen ausprobieren</button>
+</div>
+<div class="row" id="targets"></div>
 
-<section>
-  <div id="list"></div>
-  <div class="row" style="margin-top:12px">
-    <button id="add" class="main">Streifen verbinden</button>
-    <button id="addAny">Alle Geräte zeigen</button>
+<section data-tab="farbe">
+  <div class="card">
+    <div class="wheel" id="wheel" tabindex="0" role="slider" aria-label="Farbton" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0"><i id="knob"></i></div>
+    <label for="bri">Helligkeit <span id="briV"></span></label>
+    <input type="range" id="bri" min="1" max="100" value="100">
   </div>
-  <p class="dim" style="margin-top:10px">Verbinde die Streifen nacheinander. Schließe vorher die Apps Happy Lighting und illumi Home ganz.</p>
+  <div class="card">
+    <h2>Farben</h2>
+    <div class="grid" id="sw"></div>
+    <button id="fav" style="margin-top:16px">Farbe merken</button>
+  </div>
 </section>
 
-<section id="ctl" hidden>
-  <h2>Was möchtest du steuern?</h2>
-  <div class="row" id="targets"></div>
-
-  <div class="wheel" id="wheel" tabindex="0" role="slider" aria-label="Farbton" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0"><i id="knob"></i></div>
-
-  <label for="bri">Helligkeit <span id="briV"></span></label>
-  <input type="range" id="bri" min="1" max="100" value="100">
-
-  <h2>Farben</h2>
-  <div class="row" id="sw"></div>
-  <button id="fav" style="margin-top:10px">Farbe merken</button>
-
-  <h2>Effekte</h2>
-  <div class="row" id="fx"></div>
-  <label for="spd">Tempo <span id="spdV"></span></label>
-  <input type="range" id="spd" min="1" max="10" value="4">
-  <p class="dim">Effekte laufen auf allen gewählten Streifen gleichzeitig, solange die App offen und das iPhone entsperrt ist.</p>
+<section data-tab="lauf" hidden>
+  <div class="card">
+    <h2>Farben, die laufen</h2>
+    <div id="path"></div>
+    <p class="dim" style="margin-top:8px">Tippe auf eine Farbe, um sie zu entfernen.</p>
+    <div class="grid" id="addc"></div>
+    <h2>Fertige Mischungen</h2>
+    <div class="row" id="mix"></div>
+    <button id="run" class="main big" aria-pressed="false">Lauflicht starten</button>
+  </div>
+  <div class="card">
+    <div class="row">
+      <button id="solo" role="switch" aria-checked="true">Nur ein Stück leuchtet</button>
+      <button id="dir">Richtung wechseln</button>
+    </div>
+    <label for="spd2">Tempo <span id="spd2V"></span></label>
+    <input type="range" id="spd2" min="1" max="10" value="4">
+    <p class="dim" id="hint"></p>
+  </div>
 </section>
 
-<details>
-  <summary>Fehlersuche</summary>
-  <p class="dim">Reagiert ein Streifen nicht, kopiere dieses Protokoll und schick es mir.</p>
-  <button id="copy">Protokoll kopieren</button>
-  <pre id="log"></pre>
-</details>
+<section data-tab="fx" hidden>
+  <div id="fx"></div>
+  <div class="card">
+    <label for="spd" style="margin-top:0">Tempo <span id="spdV"></span></label>
+    <input type="range" id="spd" min="1" max="10" value="4">
+    <p class="dim">Effekte laufen, solange die App offen und das iPhone entsperrt ist.</p>
+  </div>
+</section>
+
+<section data-tab="geraete" hidden>
+  <div class="card">
+    <h2>Deine Streifen</h2>
+    <div id="list"></div>
+    <button id="add" class="main big">Streifen verbinden</button>
+    <button id="addAny" class="big" style="margin-top:10px">Alle Geräte zeigen</button>
+    <p class="dim" style="margin-top:14px">Verbinde die Streifen nacheinander. Schließe vorher Happy Lighting und illumi Home ganz.</p>
+  </div>
+  <details class="card">
+    <summary>Fehlersuche</summary>
+    <p class="dim">Reagiert ein Streifen nicht, kopiere dieses Protokoll und schick es mir.</p>
+    <button id="copy">Protokoll kopieren</button>
+    <pre id="log"></pre>
+  </details>
+</section>
 </main>
+<nav id="tabs" aria-label="Bereiche">
+  <button data-go="farbe">Farbe</button><button data-go="lauf">Lauflicht</button><button data-go="fx">Effekte</button><button data-go="geraete">Streifen</button>
+</nav>
 
 <script>
 {
@@ -151,7 +194,26 @@ function hsv(h, s, v = 1) {
 }
 
 /* Effekte: Zeit t (Sekunden mal Tempo) -> Farbe */
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const MIXES = { 'Rot Grün Blau': [[0, 1], [120, 1], [240, 1]], 'Regenbogen': [[0, 1], [30, 1], [60, 1], [120, 1], [200, 1], [285, 1]],
+  'Feuer': [[0, 1], [15, 1], [35, 1]], 'Eis': [[175, 1], [205, 1], [235, 1]], 'Neon': [[325, 1], [275, 1], [180, 1]] };
+let run = { colors: MIXES['Rot Grün Blau'], solo: true, back: false };
+{ const r = load('run', null); if (Array.isArray(r?.colors) && r.colors.length && r.colors.every(c => Array.isArray(c) && c.every(Number.isFinite))) run = { ...run, ...r }; }
+
+/* Lauflicht: Jeder Streifen ist ein Stück des Kreises. Ein normaler RGB-Streifen kann nur eine Farbe zugleich. */
+function runner(t, s) {
+  const list = strips.filter(x => x.fx === 'Lauflicht' && x.on), n = list.length, C = run.colors, m = C.length;
+  if (run.back) list.reverse();
+  const i = Math.max(0, list.indexOf(s)), k = t * .8, step = Math.floor(k);
+  const at = q => run.solo && n > 1
+    ? (q % n === i ? hsv(...C[Math.floor(q / n) % m]) : [0, 0, 0])
+    : hsv(...C[((q - i) % m + m) % m]);
+  const f = clamp((k - step - .6) / .4, 0, 1), a = at(step), b = at(step + 1);
+  return a.map((v, j) => Math.round(v + (b[j] - v) * f));
+}
 const EFFECTS = {
+  Lauflicht: runner,
   Regenbogen: t => hsv(t * 24 % 360, 1),
   Atmen: (t, s) => scale(hsv(s.h, s.s), .08 + .92 * (.5 - .5 * Math.cos(t * 1.1))),
   Sonnenuntergang: t => hsv((350 + 22 * (1 + Math.sin(t * .35))) % 360, 1),
@@ -294,18 +356,51 @@ let favs = [];
 try { const f = JSON.parse(localStorage.getItem('favs')); if (Array.isArray(f)) favs = f.filter(x => Array.isArray(x) && x.every(Number.isFinite)); } catch {}
 const same = (a, s) => Math.round(a[0]) === Math.round(s.h) && Math.abs(a[1] - s.s) < .01;
 
-/* Anzeige */
-const PATHS = ['M-10 52 C70 8 130 92 210 52 S340 16 410 58', 'M-10 108 C80 72 140 146 220 106 S350 78 410 112'];
-$('room').innerHTML = `<defs><filter id="b" x="-20%" y="-150%" width="140%" height="400%"><feGaussianBlur stdDeviation="13"/></filter></defs>` +
-  PATHS.map(d => `<g><path d="${d}" stroke-width="26" filter="url(#b)"/><path d="${d}" stroke-width="11"/><path d="${d}" stroke-width="5" style="stroke:#fff;stroke-dasharray:.1 13"/></g>`).join('');
+/* Anzeige: ein Lichtring, jeder Streifen ist ein Bogen in seiner echten Farbe */
+const ctx = $('room').getContext('2d');
 function paint() {
-  [...$('room').querySelectorAll('g')].forEach((g, i) => {
-    const mine = strips.filter((_, n) => n % 2 === i), s = mine[0], lit = s && s.on;
-    const c = lit ? `rgb(${s.rgb()})` : '#4b403a', p = g.children;
-    p[0].style.stroke = c; p[0].style.opacity = lit ? .25 + .65 * s.bri : 0;
-    p[1].style.stroke = c; p[1].style.opacity = lit ? .45 + .55 * s.bri : 1;
-    p[2].style.opacity = lit ? .35 + .6 * s.bri : .15;
-  });
+  const cv = $('room'), w = cv.clientWidth, h = cv.clientHeight, d = Math.min(devicePixelRatio || 1, 2);
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
+  const n = Math.max(1, strips.length), R = 98, gap = n > 1 ? .13 : 0, x = w / 2, y = h / 2;
+  for (let i = 0; i < n; i++) {
+    const s = strips[i], rgb = s && s.on ? s.rgb() : [0, 0, 0], peak = Math.max(...rgb) / 255, lit = s && s.on ? peak * (.35 + .65 * s.bri) : 0;
+    const from = -Math.PI / 2 + i / n * 2 * Math.PI + gap, to = -Math.PI / 2 + (i + 1) / n * 2 * Math.PI - gap;
+    const full = peak ? rgb.map(c => Math.round(c / peak)) : [0, 0, 0];
+    ctx.lineCap = n > 1 ? 'round' : 'butt';
+    const arc = (width, style) => { ctx.beginPath(); ctx.arc(x, y, R, from, to); ctx.lineWidth = width; ctx.strokeStyle = style; ctx.stroke(); };
+    arc(20, '#33282d');
+    if (lit > .01) {
+      for (let g = 78; g > 20; g -= 4) arc(g, `rgba(${full},${.034 * lit})`);
+      arc(20, `rgba(${full},${lit})`);
+    }
+    const dots = Math.round(48 / n);
+    for (let j = 0; j < dots; j++) {
+      const a = from + (to - from) * (n > 1 ? j / (dots - 1) : j / dots);
+      ctx.beginPath(); ctx.arc(x + R * Math.cos(a), y + R * Math.sin(a), 2.6, 0, 7);
+      ctx.fillStyle = `rgba(255,255,255,${.14 + .8 * lit})`; ctx.fill();
+    }
+  }
+}
+addEventListener('resize', paint);
+let tab = 'farbe';
+function showTab(t) {
+  tab = t;
+  document.querySelectorAll('[data-tab]').forEach(e => e.hidden = e.dataset.tab !== t);
+  document.querySelectorAll('[data-go]').forEach(e => e.setAttribute('aria-pressed', e.dataset.go === t));
+}
+const LOOK = { Regenbogen: '#f00,#fb0,#0c4,#09f,#c0f', Atmen: '#3a1420,#ff5c8a,#3a1420', Sonnenuntergang: '#ff2d55,#ff7a00,#ffb300', Meer: '#00c2c7,#0077ff,#1b2bd0', Kaminfeuer: '#7a1500,#ff5a00,#ffae00', Farbwechsel: '#e00 33%,#0b3 33% 66%,#05f 66%' };
+const swatch = (c, attr, label) => `<button class="sw" ${attr} aria-label="${label}" style="background:rgb(${hsv(...c)})"></button>`;
+function drawRun(active) {
+  $('path').innerHTML = run.colors.map((c, i) => `<button data-rm="${i}" aria-label="Farbe ${i + 1} entfernen" style="background:rgb(${hsv(...c)})">${run.colors.length > 1 ? '✕' : ''}</button>`).join('');
+  $('addc').innerHTML = BASE.map((c, i) => swatch(c, `data-ac="${i}"`, BNAMES[i] + ' hinzufügen')).join('');
+  $('mix').innerHTML = Object.keys(MIXES).map(m => `<button data-mix="${m}">${m}</button>`).join('');
+  $('solo').setAttribute('aria-checked', run.solo);
+  $('run').textContent = active ? 'Lauflicht stoppen' : 'Lauflicht starten';
+  $('run').disabled = !strips.length;
+  $('hint').textContent = strips.length > 1
+    ? 'Die Farben laufen im Kreis von Streifen zu Streifen. Ein normaler Streifen zeigt immer nur eine Farbe auf ganzer Länge.'
+    : 'Mit einem einzelnen Streifen wechseln die Farben nacheinander. Zum Laufen brauchst du mindestens zwei.';
 }
 function draw() {
   $('list').innerHTML = strips.map((s, i) => `<div class="strip"><div><b>${esc(s.name)}</b><span class="dim">${s.char ? s.proto.name + ', ' : ''}${esc(s.status)}</span></div>
@@ -314,7 +409,14 @@ function draw() {
     <button data-del="${i}" aria-label="${esc(s.name)} entfernen">✕</button></div>`).join('');
   $('all').setAttribute('aria-pressed', strips.some(s => s.on));
   $('all').disabled = !strips.length;
-  $('ctl').hidden = !strips.length;
+  $('targets').hidden = strips.length < 2;
+  $('fx').inert = $('sw').inert = $('wheel').inert = $('bri').disabled = $('fav').disabled = !strips.length;
+  const ready = strips.filter(s => s.char).length;
+  $('state').textContent = !strips.length ? 'Noch kein Streifen verbunden' : ready === strips.length ? (ready === 1 ? '1 Streifen bereit' : ready + ' Streifen bereit') : `${ready} von ${strips.length} Streifen verbunden`;
+  $('spd').value = $('spd2').value = speed; $('spdV').textContent = $('spd2V').textContent = speed;
+  drawRun(chosen()[0]?.fx === 'Lauflicht');
+  $('fx').innerHTML = Object.entries(LOOK).map(([n, g]) => `<button data-fx="${n}" aria-pressed="${chosen()[0]?.fx === n}" style="background:linear-gradient(115deg,${g})">${n}</button>`).join('');
+  $('sw').innerHTML = [...BASE, ...favs].map((c, i) => swatch(c, `data-c="${i}"`, BNAMES[i] || 'Eigene Farbe ' + (i - 9))).join('');
   paint();
   if (!strips.length) return;
   const cur = chosen()[0];
@@ -326,10 +428,7 @@ function draw() {
   $('knob').style.background = `rgb(${hsv(cur.h, cur.s)})`;
   $('wheel').setAttribute('aria-valuenow', Math.round(cur.h));
   $('bri').value = Math.round(cur.bri * 100); $('briV').textContent = Math.round(cur.bri * 100) + ' %';
-  $('spd').value = speed; $('spdV').textContent = speed;
-  $('sw').innerHTML = [...BASE, ...favs].map((c, i) => `<button class="sw" data-c="${i}" aria-label="${BNAMES[i] || 'Eigene Farbe ' + (i - 9)}" style="background:rgb(${hsv(...c)})"></button>`).join('');
   $('fav').textContent = favs.some(f => same(f, cur)) ? 'Gemerkte Farbe löschen' : 'Farbe merken';
-  $('fx').innerHTML = Object.keys(EFFECTS).map(n => `<button data-fx="${n}" aria-pressed="${cur.fx === n}">${n}</button>`).join('');
 }
 
 /* Bedienung */
@@ -356,7 +455,20 @@ $('fav').onclick = () => {
   draw();
 };
 $('bri').oninput = e => { const v = e.target.value / 100; change(s => { s.bri = v; }, ['bright']); };
-$('spd').oninput = e => { speed = +e.target.value; $('spdV').textContent = speed; };
+$('spd').oninput = $('spd2').oninput = e => {
+  speed = +e.target.value; $('spd').value = $('spd2').value = speed; $('spdV').textContent = $('spd2V').textContent = speed;
+};
+$('tabs').onclick = e => { const t = e.target.dataset.go; if (t) showTab(t); };
+const setRun = o => { run = { ...run, ...o }; save('run', run); draw(); };
+$('path').onclick = e => { const i = e.target.dataset.rm; if (i && run.colors.length > 1) setRun({ colors: run.colors.filter((_, j) => j !== +i) }); };
+$('addc').onclick = e => { const i = e.target.dataset.ac; if (i && run.colors.length < 8) setRun({ colors: [...run.colors, BASE[i]] }); };
+$('mix').onclick = e => { const m = e.target.dataset.mix; if (m) setRun({ colors: MIXES[m] }); };
+$('solo').onclick = () => setRun({ solo: !run.solo });
+$('dir').onclick = () => setRun({ back: !run.back });
+$('run').onclick = () => {
+  const stop = chosen()[0]?.fx === 'Lauflicht';
+  change(s => { s.fx = stop ? null : 'Lauflicht'; }, ['color']);
+};
 const wheel = $('wheel');
 const pick = e => {
   const r = wheel.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
@@ -394,13 +506,14 @@ $('demo').onclick = () => {
     if (i) { s.h = 325; s.s = .9; }
     strips.push(s);
   });
-  $('demo').hidden = true; draw();
+  $('info').hidden = true; draw();
 };
 if (!navigator.bluetooth) { $('info').hidden = false; $('add').disabled = $('addAny').disabled = true; }
 /* Nur in der iPhone-App: gemerkte Streifen beim Start wieder verbinden */
 if (navigator.bluetooth?.native) navigator.bluetooth.getDevices().then(list => {
   for (const device of list) if (!strips.some(x => x.device.id === device.id)) { const s = new Strip(device); strips.push(s); tryConnect(s); }
 }).catch(e => log('Gemerkte Streifen: ' + e.message));
+showTab(navigator.bluetooth ? 'geraete' : 'farbe');
 log('Bluetooth im Browser: ' + (navigator.bluetooth ? 'ja' : 'nein'));
 draw();
 }
