@@ -125,6 +125,7 @@ pre{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;
     <button id="add" class="main big">Streifen verbinden</button>
     <button id="addAny" class="big" style="margin-top:10px">Alle Geräte zeigen</button>
     <p class="dim" style="margin-top:14px">Verbinde die Streifen nacheinander. Schließe vorher Happy Lighting und illumi Home ganz.</p>
+    <p class="dim">Die App merkt sich Streifen, Farben, Helligkeit und Effekte. Fragt Bluefy beim Verbinden nach Verbindungen im Hintergrund, erlaube das.</p>
   </div>
   <details class="card">
     <summary>Fehlersuche</summary>
@@ -237,7 +238,7 @@ class Strip {
     try {
       const gatt = await withTimeout(this.device.gatt.connect(), 12000, 'Zeitüberschreitung beim Verbinden');
       await withTimeout(this.find(gatt), 12000, 'Zeitüberschreitung bei der Diensterkennung');
-      this.status = 'verbunden'; log(`${this.name}: verbunden, Typ ${this.proto.name}`);
+      this.status = 'verbunden'; this.keep = true; log(`${this.name}: verbunden, Typ ${this.proto.name}`);
       this.pending.clear();
       this.proto.init().forEach((p, i) => this.pending.set('init' + i, p));
       this.push();
@@ -321,19 +322,73 @@ function change(set, keys) {
 const setColor = (h, s) => change(x => { x.h = h; x.s = s; x.fx = null; }, ['color']);
 
 /* Verbinden */
-async function add(any) {
+async function add(any, old) {
   say('');
   try {
     const device = await navigator.bluetooth.requestDevice(any
       ? { acceptAllDevices: true, optionalServices: SERVICES }
-      : { filters: [...NAMES.map(namePrefix => ({ namePrefix })), ...SERVICES.map(s => ({ services: [s] }))], optionalServices: SERVICES });
-    let s = strips.find(x => x.device === device || x.device.id === device.id);
-    if (!s) { s = new Strip(device); strips.push(s); }
+      : { filters: old ? [{ name: old.name }] : [...NAMES.map(namePrefix => ({ namePrefix })), ...SERVICES.map(s => ({ services: [s] }))], optionalServices: SERVICES });
+    let s = strips.find(x => x.device.id === device.id);
+    if (s && s.device !== device) { s.close(); strips.splice(strips.indexOf(s), 1); if (target === s) target = 'all'; s = null; }
+    if (!s) s = adopt(device, old);
+    s.wanted = true;
     await tryConnect(s);
   } catch (e) {
     log('Suche: ' + e.name + ' ' + e.message);
     if (e.name !== 'NotFoundError' && e.name !== 'AbortError') say('Die Suche ging nicht. Ist Bluetooth an und für diesen Browser erlaubt?');
   }
+}
+
+/* Gemerkte Streifen samt Farbe, Helligkeit und Effekt */
+let saved = load('strips', []);
+saved = Array.isArray(saved) ? saved.filter(m => m && typeof m.id === 'string' && typeof m.name === 'string') : [];
+const record = s => ({ id: s.device.id, name: s.name, h: s.h, s: s.s, bri: s.bri, on: s.on, fx: s.fx });
+let saveTimer = 0;
+function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(persistNow, 300); }
+function persistNow() {
+  for (const s of strips) if (s.keep) {
+    const i = saved.findIndex(m => m.id === s.device.id);
+    if (i < 0) saved.push(record(s)); else saved[i] = record(s);
+  }
+  save('strips', saved); save('ui', { speed, tab });
+}
+addEventListener('pagehide', persistNow);
+function adopt(device, old) {
+  const s = new Strip(device);
+  // Manche Browser vergeben bei jedem Besuch neue Kennungen, dann hilft der Name.
+  const m = old || saved.find(m => m.id === device.id) || missing().find(m => m.name === s.name);
+  if (m) {
+    const num = (v, a, b, d) => Number.isFinite(v) ? clamp(v, a, b) : d;
+    s.h = num(m.h, 0, 360, s.h); s.s = num(m.s, 0, 1, s.s); s.bri = num(m.bri, .01, 1, s.bri);
+    s.on = m.on !== false; s.fx = Object.hasOwn(EFFECTS, m.fx) ? m.fx : null;
+    m.id = device.id; s.keep = true;
+  }
+  strips.push(s);
+  return s;
+}
+const missing = () => saved.filter(m => !strips.some(s => s.device.id === m.id));
+async function restore() {
+  if (!navigator.bluetooth?.getDevices) return log('Automatisches Verbinden: vom Browser nicht unterstützt');
+  try {
+    const list = await navigator.bluetooth.getDevices();
+    log('Vom Browser gemerkte Geräte: ' + list.length);
+    for (const device of list) {
+      if (strips.some(s => s.device.id === device.id)) continue;
+      if (!navigator.bluetooth.native && !missing().some(m => m.id === device.id || m.name === device.name)) continue;
+      const s = adopt(device);
+      s.connect().catch(async () => { // manche Browser müssen das Gerät erst wieder sehen
+        if (!device.watchAdvertisements || !s.wanted) return;
+        const stop = new AbortController();
+        try {
+          const seen = new Promise(ok => device.addEventListener('advertisementreceived', ok, { once: true }));
+          await device.watchAdvertisements({ signal: stop.signal });
+          await withTimeout(seen, 15000, 'Streifen nicht in der Nähe');
+          if (s.wanted && !s.char) await s.connect();
+        } catch (e) { log(`${s.name}: ${e.message}`); } finally { stop.abort(); }
+      });
+    }
+  } catch (e) { log('Automatisches Verbinden: ' + e.message); }
+  draw();
 }
 async function tryConnect(s) {
   try { await s.connect(); say(''); }
@@ -343,7 +398,8 @@ async function tryConnect(s) {
   }
 }
 function remove(s) {
-  s.close(); if (navigator.bluetooth?.native) s.device.forget();
+  s.close(); s.device.forget?.()?.catch?.(() => {});
+  saved = saved.filter(m => m.id !== s.device.id);
   strips.splice(strips.indexOf(s), 1);
   if (target === s) target = 'all';
   draw();
@@ -406,7 +462,9 @@ function draw() {
   $('list').innerHTML = strips.map((s, i) => `<div class="strip"><div><b>${esc(s.name)}</b><span class="dim">${s.char ? s.proto.name + ', ' : ''}${esc(s.status)}</span></div>
     ${s.char ? `<button data-pow="${i}" aria-pressed="${s.on}" aria-label="${esc(s.name)} schalten">${s.on ? 'An' : 'Aus'}</button>`
              : `<button data-con="${i}" ${s.connecting ? 'disabled' : ''}>Verbinden</button>`}
-    <button data-del="${i}" aria-label="${esc(s.name)} entfernen">✕</button></div>`).join('');
+    <button data-del="${i}" aria-label="${esc(s.name)} entfernen">✕</button></div>`).join('') + (navigator.bluetooth ? missing() : []).map(m => `<div class="strip"><div><b>${esc(m.name)}</b><span class="dim">gemerkt</span></div>
+    <button class="main" data-re="${esc(m.id)}">Verbinden</button><button data-forget="${esc(m.id)}" aria-label="${esc(m.name)} vergessen">✕</button></div>`).join('');
+  persist();
   $('all').setAttribute('aria-pressed', strips.some(s => s.on));
   $('all').disabled = !strips.length;
   $('targets').hidden = strips.length < 2;
@@ -436,7 +494,10 @@ $('add').onclick = () => add(false);
 $('addAny').onclick = () => add(true);
 $('list').onclick = e => {
   const d = e.target.closest('button')?.dataset; if (!d) return;
-  if (d.del) remove(strips[d.del]);
+  const old = saved.find(m => m.id === (d.re ?? d.forget));
+  if (d.re) add(false, old);
+  else if (d.forget) { saved = saved.filter(m => m !== old); draw(); }
+  else if (d.del) remove(strips[d.del]);
   else if (d.con) { strips[d.con].wanted = true; tryConnect(strips[d.con]); }
   else if (d.pow) { const s = strips[d.pow]; s.on = !s.on; s.push(); draw(); }
 };
@@ -456,9 +517,9 @@ $('fav').onclick = () => {
 };
 $('bri').oninput = e => { const v = e.target.value / 100; change(s => { s.bri = v; }, ['bright']); };
 $('spd').oninput = $('spd2').oninput = e => {
-  speed = +e.target.value; $('spd').value = $('spd2').value = speed; $('spdV').textContent = $('spd2V').textContent = speed;
+  speed = +e.target.value; $('spd').value = $('spd2').value = speed; $('spdV').textContent = $('spd2V').textContent = speed; persist();
 };
-$('tabs').onclick = e => { const t = e.target.dataset.go; if (t) showTab(t); };
+$('tabs').onclick = e => { const t = e.target.dataset.go; if (t) { showTab(t); persist(); } };
 const setRun = o => { run = { ...run, ...o }; save('run', run); draw(); };
 $('path').onclick = e => { const i = e.target.dataset.rm; if (i && run.colors.length > 1) setRun({ colors: run.colors.filter((_, j) => j !== +i) }); };
 $('addc').onclick = e => { const i = e.target.dataset.ac; if (i && run.colors.length < 8) setRun({ colors: [...run.colors, BASE[i]] }); };
@@ -509,13 +570,15 @@ $('demo').onclick = () => {
   $('info').hidden = true; draw();
 };
 if (!navigator.bluetooth) { $('info').hidden = false; $('add').disabled = $('addAny').disabled = true; }
-/* Nur in der iPhone-App: gemerkte Streifen beim Start wieder verbinden */
-if (navigator.bluetooth?.native) navigator.bluetooth.getDevices().then(list => {
-  for (const device of list) if (!strips.some(x => x.device.id === device.id)) { const s = new Strip(device); strips.push(s); tryConnect(s); }
-}).catch(e => log('Gemerkte Streifen: ' + e.message));
-showTab(navigator.bluetooth ? 'geraete' : 'farbe');
+{
+  const ui = load('ui', {});
+  if (ui?.speed >= 1 && ui.speed <= 10) speed = ui.speed;
+  const known = ['farbe', 'lauf', 'fx', 'geraete'].includes(ui?.tab) ? ui.tab : 'farbe';
+  showTab(navigator.bluetooth && (!saved.length || !navigator.bluetooth.getDevices) ? 'geraete' : known);
+}
 log('Bluetooth im Browser: ' + (navigator.bluetooth ? 'ja' : 'nein'));
 draw();
+restore();
 }
 </script>
 </body>
