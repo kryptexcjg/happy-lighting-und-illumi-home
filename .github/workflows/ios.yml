@@ -1,0 +1,38 @@
+name: iPhone-App
+on:
+  push:
+    branches: [main]
+    paths: [index.html, 'ios/**', .github/workflows/ios.yml]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - run: ios/build.sh iphoneos
+      - run: file build/iphoneos/Payload/Lichtleiste.app/Lichtleiste && plutil -lint ios/Info.plist && unzip -l build/Lichtleiste.ipa
+      - name: Als Download veröffentlichen
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Lichtleiste für iPhone" --notes "Unsignierte App zum Installieren mit Sideloadly." --target "$GITHUB_SHA"
+          gh release upload app build/Lichtleiste.ipa --clobber
+  starttest:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: ios/build.sh iphonesimulator
+      - name: Im Simulator starten
+        run: |
+          id=$(xcrun simctl list devices available | grep -m1 'iPhone' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id"
+          xcrun simctl install "$id" build/iphonesimulator/Payload/Lichtleiste.app
+          xcrun simctl launch "$id" app.lichtleiste.led
+          sleep 15
+          xcrun simctl io "$id" screenshot start.png
+          xcrun simctl spawn "$id" launchctl list | grep app.lichtleiste.led
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: startbild, path: start.png }

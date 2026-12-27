@@ -198,7 +198,7 @@ class Strip {
     throw e;
   }
   async lost() {
-    if (this.connecting) return;
+    if (!this.char) return; // war nie fertig verbunden, darum kümmert sich connect()
     this.char = null; this.pending.clear(); this.status = 'getrennt'; draw();
     if (!this.wanted) return;
     log(`${this.name}: Verbindung verloren`);
@@ -281,7 +281,8 @@ async function tryConnect(s) {
   }
 }
 function remove(s) {
-  s.close(); strips.splice(strips.indexOf(s), 1);
+  s.close(); if (navigator.bluetooth?.native) s.device.forget();
+  strips.splice(strips.indexOf(s), 1);
   if (target === s) target = 'all';
   draw();
 }
@@ -396,6 +397,10 @@ $('demo').onclick = () => {
   $('demo').hidden = true; draw();
 };
 if (!navigator.bluetooth) { $('info').hidden = false; $('add').disabled = $('addAny').disabled = true; }
+/* Nur in der iPhone-App: gemerkte Streifen beim Start wieder verbinden */
+if (navigator.bluetooth?.native) navigator.bluetooth.getDevices().then(list => {
+  for (const device of list) if (!strips.some(x => x.device.id === device.id)) { const s = new Strip(device); strips.push(s); tryConnect(s); }
+}).catch(e => log('Gemerkte Streifen: ' + e.message));
 log('Bluetooth im Browser: ' + (navigator.bluetooth ? 'ja' : 'nein'));
 draw();
 }
