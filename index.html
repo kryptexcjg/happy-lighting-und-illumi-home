@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lichtleiste</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c1714">
+<style>
+:root{color-scheme:dark;--wall:#1c1714;--panel:#2a2320;--line:#463b35;--ink:#f8f1ea;--dim:#c0b1a5;--go:#ffcf87}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ -webkit-tap-highlight-color:transparent;overflow-x:clip}
+main{max-width:560px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:32px;line-height:1.05;margin:0;letter-spacing:-.02em}
+h2{font-size:18px;margin:28px 0 10px}
+p{margin:0 0 10px}.dim{color:var(--dim);font-size:14px}
+button{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:44px;padding:8px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,.wheel:focus-visible,summary:focus-visible{outline:3px solid var(--go);outline-offset:3px}
+button:disabled{opacity:.45}
+button[aria-pressed=true],.main{background:var(--go);border-color:var(--go);color:#2a1a05;font-weight:600}
+#all{width:60px;height:60px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
+#room{display:block;width:calc(100% + 32px);margin:8px -16px 4px;height:auto}
+#room path{fill:none;stroke-linecap:round;transition:stroke .15s,opacity .2s}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.strip{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.strip>div{flex:1}.strip b{display:block;overflow-wrap:anywhere}
+.strip button{flex:none}
+.wheel{position:relative;width:min(300px,84vw);aspect-ratio:1;border-radius:50%;margin:18px auto;touch-action:none;cursor:crosshair;
+ background:radial-gradient(closest-side,#fff,#fff0),conic-gradient(from 90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.wheel i{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #0008;pointer-events:none}
+label{display:flex;justify-content:space-between;margin-top:14px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--go)}
+.sw{width:48px;height:48px;min-height:0;border-radius:50%;padding:0;border:2px solid #fff5}
+#msg{background:#5a2d1c;border-radius:14px;padding:12px 14px;margin:12px 0}
+#info{background:var(--panel);border-radius:14px;padding:14px;margin:12px 0}
+a{color:var(--go)}summary{min-height:44px;padding:10px 0;cursor:pointer}
+pre{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;background:#120e0c;padding:12px;border-radius:12px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Lichtleiste</h1>
+  <button id="all" aria-label="Alle Streifen ein- oder ausschalten" aria-pressed="false">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9M6.3 7a8 8 0 1 0 11.4 0"/></svg>
+  </button>
+</header>
+
+<svg id="room" viewBox="0 0 400 150" aria-hidden="true"></svg>
+
+<div id="info" hidden>
+  <p><b>Dieser Browser kann kein Bluetooth.</b></p>
+  <p>Safari und Chrome auf dem iPhone unterstützen das nicht. Öffne diese Adresse in der App <a href="https://apps.apple.com/app/bluefy/id1492822055">Bluefy</a>.</p>
+  <button id="demo">Ohne Streifen ausprobieren</button>
+</div>
+<div id="msg" role="alert" hidden></div>
+
+<section>
+  <div id="list"></div>
+  <div class="row" style="margin-top:12px">
+    <button id="add" class="main">Streifen verbinden</button>
+    <button id="addAny">Alle Geräte zeigen</button>
+  </div>
+  <p class="dim" style="margin-top:10px">Verbinde die Streifen nacheinander. Schließe vorher die Apps Happy Lighting und illumi Home ganz.</p>
+</section>
+
+<section id="ctl" hidden>
+  <h2>Was möchtest du steuern?</h2>
+  <div class="row" id="targets"></div>
+
+  <div class="wheel" id="wheel" tabindex="0" role="slider" aria-label="Farbton" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0"><i id="knob"></i></div>
+
+  <label for="bri">Helligkeit <span id="briV"></span></label>
+  <input type="range" id="bri" min="1" max="100" value="100">
+
+  <h2>Farben</h2>
+  <div class="row" id="sw"></div>
+  <button id="fav" style="margin-top:10px">Farbe merken</button>
+
+  <h2>Effekte</h2>
+  <div class="row" id="fx"></div>
+  <label for="spd">Tempo <span id="spdV"></span></label>
+  <input type="range" id="spd" min="1" max="10" value="4">
+  <p class="dim">Effekte laufen auf allen gewählten Streifen gleichzeitig, solange die App offen und das iPhone entsperrt ist.</p>
+</section>
+
+<details>
+  <summary>Fehlersuche</summary>
+  <p class="dim">Reagiert ein Streifen nicht, kopiere dieses Protokoll und schick es mir.</p>
+  <button id="copy">Protokoll kopieren</button>
+  <pre id="log"></pre>
+</details>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const u16 = s => `0000${s}-0000-1000-8000-00805f9b34fb`;
+const hex = a => a.map(x => x.toString(16).padStart(2, '0')).join(' ');
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const scale = (rgb, f) => rgb.map(c => Math.round(c * f));
+
+/* Protokolle. frame() liefert die Pakete für einen Zustand {on, rgb, bri 0..1}. */
+const PROTOCOLS = [
+  { name: 'illumi Home', gap: 25,
+    ends: [['6e400001-b5a3-f393-e0a9-e50e24dcca9e', '6e400002-b5a3-f393-e0a9-e50e24dcca9e']],
+    init() { // Uhr stellen und Farbmodus wählen, wie die Original-App
+      const d = new Date(), y = d.getFullYear();
+      return [[0x5a, 0x0a, 1, y & 255, y >> 8, d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds(), d.getDay()],
+              [0x5a, 2, 1, 2]];
+    },
+    power: on => [0x5a, 1, 2, on ? 1 : 0],
+    color: rgb => [0x5a, 7, 1, ...rgb],
+    bright(b) { const v = Math.max(1, Math.round(b * 4095)); return [0x5a, 3, 1, v & 255, v >> 8]; } },
+  { name: 'Happy Lighting', gap: 25,
+    ends: [[u16('ffd5'), u16('ffd9')], [u16('ffe5'), u16('ffe9')]],
+    init: () => [],
+    power: on => [0xcc, on ? 0x23 : 0x24, 0x33],
+    color: rgb => [0x56, ...rgb, 0, 0xf0, 0xaa] },   // Helligkeit steckt in der Farbe
+  { name: 'ELK-BLEDOM', gap: 25,
+    ends: [[u16('fff0'), u16('fff3')]],
+    init: () => [],
+    power: on => on ? [0x7e, 0, 4, 0xf0, 0, 1, 0xff, 0, 0xef] : [0x7e, 0, 4, 0, 0, 0, 0xff, 0, 0xef],
+    color: rgb => [0x7e, 0, 5, 3, ...rgb, 0, 0xef] }
+];
+const SERVICES = PROTOCOLS.flatMap(p => p.ends.map(e => e[0]));
+const NAMES = ['DMRRBA', 'DMCRBA', 'BR-0', 'L7260', 'Triones', 'QHM', 'LEDBLE', 'LEDBlue', 'Dream', 'Happy', 'ELK-', 'MELK'];
+
+const strips = [];
+let target = 'all', speed = 4, phase = 0;
+const logs = [];
+function log(t) {
+  logs.push(new Date().toLocaleTimeString('de') + '  ' + t);
+  if (logs.length > 200) logs.shift();
+  $('log').textContent = logs.join('\n');
+}
+function say(t) { $('msg').textContent = t || ''; $('msg').hidden = !t; }
+function withTimeout(p, ms, text) {
+  let t;
+  return Promise.race([p, new Promise((_, no) => t = setTimeout(() => no(new Error(text)), ms))]).finally(() => clearTimeout(t));
+}
+
+function hsv(h, s, v = 1) {
+  const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))); };
+  return [f(5), f(3), f(1)];
+}
+
+/* Effekte: Zeit t (Sekunden mal Tempo) -> Farbe */
+const EFFECTS = {
+  Regenbogen: t => hsv(t * 24 % 360, 1),
+  Atmen: (t, s) => scale(hsv(s.h, s.s), .08 + .92 * (.5 - .5 * Math.cos(t * 1.1))),
+  Sonnenuntergang: t => hsv((350 + 22 * (1 + Math.sin(t * .35))) % 360, 1),
+  Meer: t => hsv(200 + 35 * Math.sin(t * .5), 1),
+  Kaminfeuer: t => hsv(18 + 7 * Math.sin(t * 2.1), 1, .72 + .16 * Math.sin(t * 2.7) + .12 * Math.sin(t * 4.3)),
+  Farbwechsel: t => hsv(Math.floor(t * .4) % 6 * 60, 1)
+};
+
+class Strip {
+  constructor(device) {
+    this.device = device; this.name = device.name || 'LED-Streifen';
+    this.status = 'aus'; this.on = true; this.h = 32; this.s = .55; this.bri = 1; this.fx = null;
+    this.pending = new Map(); this.busy = false; this.wanted = true; this.connecting = false;
+    this.device.addEventListener('gattserverdisconnected', () => this.lost());
+  }
+  rgb() { return this.fx ? EFFECTS[this.fx](phase, this) : hsv(this.h, this.s); }
+
+  async connect() {
+    if (this.connecting) return;
+    this.connecting = true; this.status = 'verbindet …'; this.char = null; draw();
+    try {
+      const gatt = await withTimeout(this.device.gatt.connect(), 12000, 'Zeitüberschreitung beim Verbinden');
+      await withTimeout(this.find(gatt), 12000, 'Zeitüberschreitung bei der Diensterkennung');
+      this.status = 'verbunden'; log(`${this.name}: verbunden, Typ ${this.proto.name}`);
+      this.pending.clear();
+      this.proto.init().forEach((p, i) => this.pending.set('init' + i, p));
+      this.push();
+    } catch (e) {
+      this.status = 'getrennt'; this.char = null; log(`${this.name}: ${e.message}`);
+      try { this.device.gatt.disconnect(); } catch {}
+      throw e;
+    } finally { this.connecting = false; draw(); }
+  }
+  async find(gatt) {
+    for (const p of PROTOCOLS) for (const [svc, chr] of p.ends) {
+      try {
+        const ch = await (await gatt.getPrimaryService(svc)).getCharacteristic(chr);
+        this.proto = p; this.char = ch; return;
+      } catch (e) { if (!gatt.connected) throw new Error('Verbindung beim Einrichten abgebrochen'); }
+    }
+    const e = new Error('unbekannter Streifentyp');
+    e.unknown = true;
+    try { log(`${this.name}: Dienste ${(await gatt.getPrimaryServices()).map(s => s.uuid).join(', ')}`); } catch {}
+    throw e;
+  }
+  async lost() {
+    if (this.connecting) return;
+    this.char = null; this.pending.clear(); this.status = 'getrennt'; draw();
+    if (!this.wanted) return;
+    log(`${this.name}: Verbindung verloren`);
+    for (const wait of [500, 2000, 5000]) {
+      await sleep(wait);
+      if (!this.wanted || this.char || this.connecting) return;
+      try { await this.connect(); return; } catch {}
+    }
+  }
+  /* Nur der jeweils neueste Wert zählt, damit sich beim Ziehen nichts staut. */
+  push(keys = ['power', 'color', 'bright']) {
+    if (!this.char) return;
+    const p = this.proto;
+    if (keys.includes('power')) this.pending.set('power', p.power(this.on));
+    if (this.on) {
+      if (p.bright) {
+        if (keys.includes('color')) this.pending.set('color', p.color(this.rgb()));
+        if (keys.includes('bright')) this.pending.set('bright', p.bright(this.bri));
+      } else if (keys.includes('color') || keys.includes('bright'))
+        this.pending.set('color', p.color(scale(this.rgb(), this.bri)));
+    } else { this.pending.delete('color'); this.pending.delete('bright'); }
+    this.pump();
+  }
+  async pump() {
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      while (this.pending.size && this.char) {
+        const [key, bytes] = this.pending.entries().next().value;
+        this.pending.delete(key);
+        await withTimeout(this.write(bytes), 4000, 'Streifen antwortet nicht');
+        if (!this.fx) log(`${this.name} ← ${hex(bytes)}`);
+        await sleep(this.proto.gap);
+      }
+    } catch (e) {
+      log(`${this.name}: Senden fehlgeschlagen, ${e.message}`);
+      this.pending.clear();
+      if (this.device.gatt.connected) this.device.gatt.disconnect(); // löst die Neuverbindung aus
+    } finally { this.busy = false; }
+  }
+  write(bytes) {
+    const c = this.char, data = new Uint8Array(bytes), p = c.properties || {};
+    if (p.writeWithoutResponse && c.writeValueWithoutResponse) return c.writeValueWithoutResponse(data);
+    if (p.write && c.writeValueWithResponse) return c.writeValueWithResponse(data);
+    return c.writeValue(data);
+  }
+  close() { this.wanted = false; this.char = null; try { this.device.gatt.disconnect(); } catch {} }
+}
+
+const chosen = () => target === 'all' ? strips : strips.filter(s => s === target);
+function change(set, keys) {
+  for (const s of chosen()) {
+    const wake = !s.on; set(s); s.on = true;
+    s.push(wake ? undefined : keys);
+  }
+  draw();
+}
+const setColor = (h, s) => change(x => { x.h = h; x.s = s; x.fx = null; }, ['color']);
+
+/* Verbinden */
+async function add(any) {
+  say('');
+  try {
+    const device = await navigator.bluetooth.requestDevice(any
+      ? { acceptAllDevices: true, optionalServices: SERVICES }
+      : { filters: [...NAMES.map(namePrefix => ({ namePrefix })), ...SERVICES.map(s => ({ services: [s] }))], optionalServices: SERVICES });
+    let s = strips.find(x => x.device === device || x.device.id === device.id);
+    if (!s) { s = new Strip(device); strips.push(s); }
+    await tryConnect(s);
+  } catch (e) {
+    log('Suche: ' + e.name + ' ' + e.message);
+    if (e.name !== 'NotFoundError' && e.name !== 'AbortError') say('Die Suche ging nicht. Ist Bluetooth an und für diesen Browser erlaubt?');
+  }
+}
+async function tryConnect(s) {
+  try { await s.connect(); say(''); }
+  catch (e) {
+    say(e.unknown ? `„${s.name}“ ist kein bekannter LED-Streifen. Wähle ein anderes Gerät oder schick mir das Protokoll unter Fehlersuche.`
+      : `„${s.name}“ ließ sich nicht verbinden. Schließe die Original-App, geh näher heran und tippe auf Verbinden.`);
+  }
+}
+function remove(s) {
+  s.close(); strips.splice(strips.indexOf(s), 1);
+  if (target === s) target = 'all';
+  draw();
+}
+
+/* Farben */
+const BASE = [[32, .55], [0, 0], [0, 1], [22, 1], [50, 1], [120, 1], [175, 1], [220, 1], [275, 1], [325, .9]];
+const BNAMES = ['Warmweiß', 'Weiß', 'Rot', 'Orange', 'Gelb', 'Grün', 'Türkis', 'Blau', 'Violett', 'Pink'];
+let favs = [];
+try { const f = JSON.parse(localStorage.getItem('favs')); if (Array.isArray(f)) favs = f.filter(x => Array.isArray(x) && x.every(Number.isFinite)); } catch {}
+const same = (a, s) => Math.round(a[0]) === Math.round(s.h) && Math.abs(a[1] - s.s) < .01;
+
+/* Anzeige */
+const PATHS = ['M-10 52 C70 8 130 92 210 52 S340 16 410 58', 'M-10 108 C80 72 140 146 220 106 S350 78 410 112'];
+$('room').innerHTML = `<defs><filter id="b" x="-20%" y="-150%" width="140%" height="400%"><feGaussianBlur stdDeviation="13"/></filter></defs>` +
+  PATHS.map(d => `<g><path d="${d}" stroke-width="26" filter="url(#b)"/><path d="${d}" stroke-width="11"/><path d="${d}" stroke-width="5" style="stroke:#fff;stroke-dasharray:.1 13"/></g>`).join('');
+function paint() {
+  [...$('room').querySelectorAll('g')].forEach((g, i) => {
+    const mine = strips.filter((_, n) => n % 2 === i), s = mine[0], lit = s && s.on;
+    const c = lit ? `rgb(${s.rgb()})` : '#4b403a', p = g.children;
+    p[0].style.stroke = c; p[0].style.opacity = lit ? .25 + .65 * s.bri : 0;
+    p[1].style.stroke = c; p[1].style.opacity = lit ? .45 + .55 * s.bri : 1;
+    p[2].style.opacity = lit ? .35 + .6 * s.bri : .15;
+  });
+}
+function draw() {
+  $('list').innerHTML = strips.map((s, i) => `<div class="strip"><div><b>${esc(s.name)}</b><span class="dim">${s.char ? s.proto.name + ', ' : ''}${esc(s.status)}</span></div>
+    ${s.char ? `<button data-pow="${i}" aria-pressed="${s.on}" aria-label="${esc(s.name)} schalten">${s.on ? 'An' : 'Aus'}</button>`
+             : `<button data-con="${i}" ${s.connecting ? 'disabled' : ''}>Verbinden</button>`}
+    <button data-del="${i}" aria-label="${esc(s.name)} entfernen">✕</button></div>`).join('');
+  $('all').setAttribute('aria-pressed', strips.some(s => s.on));
+  $('all').disabled = !strips.length;
+  $('ctl').hidden = !strips.length;
+  paint();
+  if (!strips.length) return;
+  const cur = chosen()[0];
+  $('targets').innerHTML = `<button data-t="all" aria-pressed="${target === 'all'}">Alle zusammen</button>` +
+    (strips.length > 1 ? strips.map((s, i) => `<button data-t="${i}" aria-pressed="${target === s}">${esc(s.name)}</button>`).join('') : '');
+  const a = cur.h * Math.PI / 180;
+  $('knob').style.left = 50 + 50 * cur.s * Math.cos(a) + '%';
+  $('knob').style.top = 50 + 50 * cur.s * Math.sin(a) + '%';
+  $('knob').style.background = `rgb(${hsv(cur.h, cur.s)})`;
+  $('wheel').setAttribute('aria-valuenow', Math.round(cur.h));
+  $('bri').value = Math.round(cur.bri * 100); $('briV').textContent = Math.round(cur.bri * 100) + ' %';
+  $('spd').value = speed; $('spdV').textContent = speed;
+  $('sw').innerHTML = [...BASE, ...favs].map((c, i) => `<button class="sw" data-c="${i}" aria-label="${BNAMES[i] || 'Eigene Farbe ' + (i - 9)}" style="background:rgb(${hsv(...c)})"></button>`).join('');
+  $('fav').textContent = favs.some(f => same(f, cur)) ? 'Gemerkte Farbe löschen' : 'Farbe merken';
+  $('fx').innerHTML = Object.keys(EFFECTS).map(n => `<button data-fx="${n}" aria-pressed="${cur.fx === n}">${n}</button>`).join('');
+}
+
+/* Bedienung */
+$('add').onclick = () => add(false);
+$('addAny').onclick = () => add(true);
+$('list').onclick = e => {
+  const d = e.target.closest('button')?.dataset; if (!d) return;
+  if (d.del) remove(strips[d.del]);
+  else if (d.con) { strips[d.con].wanted = true; tryConnect(strips[d.con]); }
+  else if (d.pow) { const s = strips[d.pow]; s.on = !s.on; s.push(); draw(); }
+};
+$('all').onclick = () => { const on = !strips.some(s => s.on); strips.forEach(s => { s.on = on; s.push(); }); draw(); };
+$('targets').onclick = e => { const t = e.target.dataset.t; if (t) { target = t === 'all' ? t : strips[t]; draw(); } };
+$('sw').onclick = e => { const c = e.target.dataset.c; if (c) setColor(...[...BASE, ...favs][c]); };
+$('fx').onclick = e => {
+  const n = e.target.dataset.fx; if (!n) return;
+  const off = chosen()[0].fx === n;
+  change(s => { s.fx = off ? null : n; }, ['color']);
+};
+$('fav').onclick = () => {
+  const s = chosen()[0], i = favs.findIndex(f => same(f, s));
+  if (i >= 0) favs.splice(i, 1); else favs.push([Math.round(s.h), +s.s.toFixed(2)]);
+  try { localStorage.setItem('favs', JSON.stringify(favs)); } catch {}
+  draw();
+};
+$('bri').oninput = e => { const v = e.target.value / 100; change(s => { s.bri = v; }, ['bright']); };
+$('spd').oninput = e => { speed = +e.target.value; $('spdV').textContent = speed; };
+const wheel = $('wheel');
+const pick = e => {
+  const r = wheel.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1;
+  setColor((Math.atan2(y, x) * 180 / Math.PI + 360) % 360, clamp(Math.hypot(x, y), 0, 1));
+};
+let drag = false;
+wheel.onpointerdown = e => { drag = true; try { wheel.setPointerCapture(e.pointerId); } catch {} pick(e); };
+wheel.onpointermove = e => { if (drag) pick(e); };
+wheel.onpointerup = wheel.onpointercancel = () => { drag = false; };
+wheel.onkeydown = e => {
+  const s = chosen()[0], d = { ArrowRight: [5, 0], ArrowLeft: [-5, 0], ArrowUp: [0, .05], ArrowDown: [0, -.05] }[e.key];
+  if (d) { e.preventDefault(); setColor((s.h + d[0] + 360) % 360, clamp(s.s + d[1], 0, 1)); }
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(logs.join('\n')); $('copy').textContent = 'Kopiert'; }
+  catch { $('copy').textContent = 'Bitte Text markieren und kopieren'; }
+  setTimeout(() => $('copy').textContent = 'Protokoll kopieren', 2000);
+};
+
+/* Taktgeber für Effekte: gemeinsame Phase, daher laufen alle Streifen synchron. */
+let last = performance.now();
+setInterval(() => {
+  const now = performance.now();
+  phase += Math.min(now - last, 500) / 1000 * speed / 4; last = now;
+  const live = strips.filter(s => s.fx && s.on);
+  live.forEach(s => s.push(['color']));
+  if (live.length) paint();
+}, 120);
+
+/* Demo ohne Bluetooth */
+$('demo').onclick = () => {
+  ['Schreibtisch (Demo)', 'Bett (Demo)'].forEach((name, i) => {
+    const s = new Strip({ name, id: name, addEventListener() {}, gatt: { connected: true, disconnect() {} } });
+    s.proto = PROTOCOLS[i ? 0 : 1]; s.char = { properties: {}, writeValue: async () => {} }; s.status = 'nur Vorschau';
+    if (i) { s.h = 325; s.s = .9; }
+    strips.push(s);
+  });
+  $('demo').hidden = true; draw();
+};
+if (!navigator.bluetooth) { $('info').hidden = false; $('add').disabled = $('addAny').disabled = true; }
+log('Bluetooth im Browser: ' + (navigator.bluetooth ? 'ja' : 'nein'));
+draw();
+}
+</script>
+</body>
+</html>
